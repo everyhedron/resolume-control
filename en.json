@@ -1,0 +1,131 @@
+{
+  "Name": "Resolume Control",
+  "Description": "Launch Resolume clips and columns, page through your whole clip grid, and run layers, master, tempo and crossfader from the dials. Keys show clip thumbnails and live output. Ready-made profiles for Stream Deck XL, + and + XL.",
+  "Localization": {
+    "Host": "Host",
+    "Port": "Port",
+    "Layer": "Layer",
+    "Column": "Column",
+    "Press": "Press",
+    "Thumbnail": "Show clip thumbnail on the key",
+    "Source": "Source",
+    "Rate": "Rate",
+    "Framing": "Framing",
+    "mode": {
+      "trigger": "Retrigger from start",
+      "start": "Start only",
+      "toggle": "Toggle",
+      "flash": "Hold (Piano)"
+    },
+    "fit": {
+      "fill": "Fill — crop the edges",
+      "whole": "Fit — whole frame"
+    },
+    "fps": {
+      "half": "0.5 fps — light",
+      "one": "1 fps",
+      "two": "2 fps — default",
+      "five": "5 fps",
+      "ten": "10 fps — one key only"
+    },
+    "status": {
+      "offline": "Not connected to Resolume",
+      "nosignal": "no signal",
+      "online": "Connected"
+    },
+    "hint": {
+      "grid": "Layers are counted from the bottom starting at 1, columns from the left — same as the numbers in Resolume.",
+      "webserver": "In Resolume: Preferences → Webserver → Enable Webserver & REST API.",
+      "piano": "Hold mode only works if the clip's Trigger Style is set to Piano in Resolume.",
+      "sources": "Sources come from Resolume itself: composition, preview, result, crossfader buses, the selected layer, and each layer on its own. The list changes when layers are added or removed.",
+      "rate": "A high rate across several keys puts load on the Resolume web server. Keys watching the same source share a single poll.",
+      "connection": "Put this key on your panel to see at a glance that Resolume is reachable before you go live. Pressing it re-checks the connection.",
+      "nav": "Moves the window all your auto keys look through. Nothing is triggered — only what the keys point at changes. The key dims when there is nowhere left to go.",
+      "resync": "Re-reads the composition and lays the auto keys out again. Use it after switching decks or loading another composition — Resolume does not always announce those over the socket.",
+      "auto": "In auto mode the key takes its clip from where it physically sits on the panel, plus the shared window. Grid Navigation moves that window.",
+      "group": "Layer groups exist in Arena only — on Avenue the group endpoint answers 402 and the key will show an error.",
+      "dialAuto": "From dial position: the leftmost dial takes the lowest visible layer, the next dial the layer above it, and so on — the same window your auto keys use. Grid Navigation up and down moves the dials with the keys.",
+      "dialTouch": "Push the dial to reset the value. Tap the screen above it to bypass the layer, hold to solo. Turning with the dial pressed makes finer steps.",
+      "blackout": "Blackout drops the master to zero and restores it on the next push. One accidental push kills the output — leave it on Reset unless you need it.",
+      "tempo": "Turn for 1 BPM per step (0.1 with the dial pressed). Push the dial to tap tempo. Hold the screen to resync the beat.",
+      "crossfader": "Push the dial to centre the crossfader. Tap the left half of the screen to cut to A, the right half to cut to B.",
+      "dialPlain": "Push the dial or tap the screen to reset. Turning with the dial pressed makes finer steps.",
+      "clear": "Stops what is playing in the layer or group — the X button in Resolume. The key lights up while there is something to stop. From key position: the key's row picks the layer, so a column of these on the right edge clears the layer next to it.",
+      "clearAll": "Whole composition: disconnects every clip at once. There is no undo — keep this key away from the ones you hit without looking."
+    },
+    "refresh": "Refresh",
+    "sec": {
+      "clip": "Clip",
+      "bind": "Quick bind",
+      "press": "Press",
+      "source": "Source",
+      "output": "Picture",
+      "connection": "Resolume connection",
+      "status": "Status",
+      "nav": "Direction",
+      "resync": "Resync",
+      "column": "Column",
+      "scope": "Scope",
+      "dial": "Dial",
+      "target": "What to control",
+      "clear": "Clear"
+    },
+    "bind": {
+      "button": "Bind to selected",
+      "hint": "Preview a clip in Resolume — or just select it — then press this. Preview wins, so you can bind without sending anything to the output.",
+      "none": "Select a clip in Resolume first",
+      "done": "Bound to"
+    },
+    "Step": "Step",
+    "Position": "Position",
+    "Group": "Group",
+    "dir": {
+      "left": "Left — earlier columns",
+      "right": "Right — later columns",
+      "up": "Up — higher layers",
+      "down": "Down — lower layers"
+    },
+    "step": {
+      "one": "One at a time",
+      "page": "A whole panel",
+      "four": "Four at a time"
+    },
+    "pos": {
+      "manual": "Fixed layer and column",
+      "auto": "From key position",
+      "dial": "From dial position",
+      "fixedLayer": "Fixed layer"
+    },
+    "scope": {
+      "composition": "Whole composition",
+      "group": "One layer group",
+      "layer": "One layer"
+    },
+    "Parameter": "Parameter",
+    "Sensitivity": "Sensitivity",
+    "Push": "Push",
+    "param": {
+      "opacity": "Opacity",
+      "master": "Layer master",
+      "volume": "Volume"
+    },
+    "sens": {
+      "fine": "Fine",
+      "normal": "Normal",
+      "coarse": "Coarse"
+    },
+    "target": {
+      "master": "Composition master",
+      "speed": "Composition speed",
+      "tempo": "Tempo (BPM)",
+      "crossfader": "Crossfader"
+    },
+    "push": {
+      "reset": "Reset to 100%",
+      "blackout": "Blackout — to 0 and back"
+    },
+    "list": {
+      "missing": "not in composition"
+    }
+  }
+}

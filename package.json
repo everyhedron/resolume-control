@@ -1,0 +1,18 @@
+{
+  "name": "everyhedron-resolume-control",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stream Deck plugin for Resolume Arena and Avenue",
+  "main": "bin/plugin.js",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/plugin.js --bundle --platform=node --target=node20 --format=esm --outfile=bin/plugin.js --log-level=warning"
+  },
+  "dependencies": {
+    "@elgato/streamdeck": "^2.1.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

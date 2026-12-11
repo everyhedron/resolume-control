@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Resolume — Clear</title>
+    <link rel="stylesheet" href="sdpi.css" />
+  </head>
+  <body>
+    <div class="card">
+      <h2 data-i18n="sec.clear">Clear</h2>
+      <label class="field">
+        <select id="scope">
+          <option value="layer" data-i18n="scope.layer">One layer</option>
+          <option value="group" data-i18n="scope.group">One layer group</option>
+          <option value="composition" data-i18n="scope.composition">Whole composition</option>
+        </select>
+      </label>
+      <label class="field" id="positionRow">
+        <span data-i18n="Position">Position</span>
+        <select id="positionMode">
+          <option value="manual" data-i18n="pos.fixedLayer">Fixed layer</option>
+          <option value="auto" data-i18n="pos.auto">From key position</option>
+        </select>
+      </label>
+      <label class="field" id="layerRow">
+        <span data-i18n="Layer">Layer</span>
+        <select id="layer"></select>
+      </label>
+      <label class="field" id="groupRow">
+        <span data-i18n="Group">Group</span>
+        <select id="group"></select>
+      </label>
+      <span hidden data-i18n="list.missing">not in composition</span>
+      <div class="hint" id="hintClear" data-i18n="hint.clear">
+        Stops what is playing in the layer or group — the X button in Resolume.
+        The key lights up while there is something to stop. From key position: the
+        key's row picks the layer, so a column of these on the right edge clears
+        the layer next to it.
+      </div>
+      <div class="hint" id="hintGroup" data-i18n="hint.group">
+        Layer groups exist in Arena only — on Avenue the group endpoint answers 402
+        and the key will show an error.
+      </div>
+      <div class="hint" id="hintAll" data-i18n="hint.clearAll">
+        Whole composition: disconnects every clip at once. There is no undo — keep
+        this key away from the ones you hit without looking.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="sec.connection">Resolume connection</h2>
+      <div class="pair">
+        <label class="field">
+          <span data-i18n="Host">Host</span>
+          <input id="host" type="text" placeholder="127.0.0.1" />
+        </label>
+        <label class="field narrow">
+          <span data-i18n="Port">Port</span>
+          <input id="port" type="number" placeholder="8080" />
+        </label>
+      </div>
+      <div class="hint">
+        <div class="status">
+          <span class="left">
+            <span class="dot" id="dot"></span>
+            <span class="text" id="statusText">Not connected to Resolume</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+      let ws, uuid, action, strings = null;
+
+      function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, inActionInfo) {
+        uuid = inUUID;
+        const actionInfo = JSON.parse(inActionInfo);
+        action = actionInfo.action;
+        ws = new WebSocket("ws://127.0.0.1:" + port);
+
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ event: registerEvent, uuid: inUUID }));
+          fill(actionInfo.payload.settings || {});
+          ws.send(JSON.stringify({ event: "getSettings", context: uuid }));
+          requestTranslations(ws, uuid, action);
+        };
+
+        ws.onmessage = (e) => {
+          const msg = JSON.parse(e.data);
+          if (msg.event === "didReceiveSettings") fill(msg.payload.settings || {});
+          if (msg.event !== "sendToPropertyInspector") return;
+          const p = msg.payload || {};
+          if (p.localization) {
+            strings = p.localization;
+            localize(strings);
+          }
+          renderStatus(p, strings);
+          if (p.layers) fillIndexed("layer", p.layers, missingLabel(strings));
+          if (p.groups) fillIndexed("group", p.groups, missingLabel(strings));
+        };
+      }
+
+      function fill(s) {
+        document.getElementById("host").value = s.host ?? "127.0.0.1";
+        document.getElementById("port").value = s.port ?? 8080;
+        document.getElementById("scope").value = s.scope || "layer";
+        document.getElementById("positionMode").value = s.positionMode === "auto" ? "auto" : "manual";
+        setIndexed("layer", s.layer ?? 1);
+        setIndexed("group", s.group ?? 1);
+        toggleScope();
+      }
+
+      function save() {
+        ws.send(
+          JSON.stringify({
+            event: "setSettings",
+            context: uuid,
+            payload: {
+              host: val("host") || "127.0.0.1",
+              port: num("port", 8080),
+              scope: val("scope"),
+              positionMode: val("positionMode"),
+              layer: num("layer", 1),
+              group: num("group", 1),
+            },
+          })
+        );
+      }
+
+      /** Поля и подсказки зависят от того, что останавливаем. */
+      function toggleScope() {
+        const scope = val("scope");
+        const show = (id, on) => (document.getElementById(id).style.display = on ? "" : "none");
+        show("positionRow", scope === "layer");
+        show("layerRow", scope === "layer");
+        show("groupRow", scope === "group");
+        show("hintClear", scope !== "composition");
+        show("hintGroup", scope === "group");
+        show("hintAll", scope === "composition");
+        document.getElementById("layer").disabled = scope === "layer" && val("positionMode") === "auto";
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        document.getElementById("scope").addEventListener("change", toggleScope);
+        document.getElementById("positionMode").addEventListener("change", toggleScope);
+        ["host", "port", "scope", "positionMode", "layer", "group"].forEach((id) =>
+          document.getElementById(id).addEventListener("change", save)
+        );
+      });
+    </script>
+  </body>
+</html>

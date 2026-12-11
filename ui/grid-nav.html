@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Resolume — Grid Navigation</title>
+    <link rel="stylesheet" href="sdpi.css" />
+  </head>
+  <body>
+    <div class="card">
+      <h2 data-i18n="sec.nav">Direction</h2>
+      <label class="field">
+        <select id="direction">
+          <option value="left" data-i18n="dir.left">Left — earlier columns</option>
+          <option value="right" data-i18n="dir.right">Right — later columns</option>
+          <option value="up" data-i18n="dir.up">Up — higher layers</option>
+          <option value="down" data-i18n="dir.down">Down — lower layers</option>
+        </select>
+      </label>
+      <label class="field">
+        <span data-i18n="Step">Step</span>
+        <select id="step">
+          <option value="1" data-i18n="step.one">One at a time</option>
+          <option value="0" data-i18n="step.page">A whole panel</option>
+          <option value="4" data-i18n="step.four">Four at a time</option>
+        </select>
+      </label>
+      <div class="hint" data-i18n="hint.nav">
+        Moves the window all your auto keys look through. Nothing is triggered — only
+        what the keys point at changes. The key dims when there is nowhere left to go.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="sec.connection">Resolume connection</h2>
+      <div class="pair">
+        <label class="field">
+          <span data-i18n="Host">Host</span>
+          <input id="host" type="text" placeholder="127.0.0.1" />
+        </label>
+        <label class="field narrow">
+          <span data-i18n="Port">Port</span>
+          <input id="port" type="number" placeholder="8080" />
+        </label>
+      </div>
+      <div class="hint">
+        <div class="status">
+          <span class="left">
+            <span class="dot" id="dot"></span>
+            <span class="text" id="statusText">Not connected to Resolume</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+      let ws, uuid, action, strings = null;
+
+      function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, inActionInfo) {
+        uuid = inUUID;
+        const actionInfo = JSON.parse(inActionInfo);
+        action = actionInfo.action;
+        ws = new WebSocket("ws://127.0.0.1:" + port);
+
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ event: registerEvent, uuid: inUUID }));
+          fill(actionInfo.payload.settings || {});
+          ws.send(JSON.stringify({ event: "getSettings", context: uuid }));
+          requestTranslations(ws, uuid, action);
+        };
+
+        ws.onmessage = (e) => {
+          const msg = JSON.parse(e.data);
+          if (msg.event === "didReceiveSettings") fill(msg.payload.settings || {});
+          if (msg.event !== "sendToPropertyInspector") return;
+          const p = msg.payload || {};
+          if (p.localization) {
+            strings = p.localization;
+            localize(strings);
+          }
+          renderStatus(p, strings);
+        };
+      }
+
+      function fill(s) {
+        document.getElementById("host").value = s.host ?? "127.0.0.1";
+        document.getElementById("port").value = s.port ?? 8080;
+        document.getElementById("direction").value = s.direction || "right";
+        document.getElementById("step").value = String(s.step ?? 1);
+      }
+
+      function save() {
+        ws.send(
+          JSON.stringify({
+            event: "setSettings",
+            context: uuid,
+            payload: {
+              host: val("host") || "127.0.0.1",
+              port: num("port", 8080),
+              direction: val("direction"),
+              step: parseInt(val("step"), 10),
+            },
+          })
+        );
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        ["host", "port", "direction", "step"].forEach((id) =>
+          document.getElementById(id).addEventListener("change", save)
+        );
+      });
+    </script>
+  </body>
+</html>

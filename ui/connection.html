@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Resolume — Connection</title>
+    <link rel="stylesheet" href="sdpi.css" />
+  </head>
+  <body>
+    <div class="card">
+      <h2 data-i18n="sec.connection">Resolume connection</h2>
+      <div class="pair">
+        <label class="field">
+          <span data-i18n="Host">Host</span>
+          <input id="host" type="text" placeholder="127.0.0.1" />
+        </label>
+        <label class="field narrow">
+          <span data-i18n="Port">Port</span>
+          <input id="port" type="number" placeholder="8080" />
+        </label>
+      </div>
+      <div class="hint" data-i18n="hint.webserver">
+        In Resolume: Preferences → Webserver → Enable Webserver &amp; REST API.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="sec.status">Status</h2>
+      <div class="status">
+        <span class="left">
+          <span class="dot" id="dot"></span>
+          <span class="text" id="statusText">Not connected to Resolume</span>
+        </span>
+        <button id="refresh" class="ghost" type="button" data-i18n="refresh">
+          Refresh
+        </button>
+      </div>
+      <div class="result" id="summary"></div>
+      <div class="hint" data-i18n="hint.connection">
+        Put this key on your panel to see at a glance that Resolume is reachable
+        before you go live. Pressing it re-checks the connection.
+      </div>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+      let ws, uuid, action, strings = null;
+
+      function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, inActionInfo) {
+        uuid = inUUID;
+        const actionInfo = JSON.parse(inActionInfo);
+        action = actionInfo.action;
+        ws = new WebSocket("ws://127.0.0.1:" + port);
+
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ event: registerEvent, uuid: inUUID }));
+          fill(actionInfo.payload.settings || {});
+          ws.send(JSON.stringify({ event: "getSettings", context: uuid }));
+          requestTranslations(ws, uuid, action);
+        };
+
+        ws.onmessage = (e) => {
+          const msg = JSON.parse(e.data);
+          if (msg.event === "didReceiveSettings") fill(msg.payload.settings || {});
+          if (msg.event !== "sendToPropertyInspector") return;
+
+          const p = msg.payload || {};
+          if (p.localization) {
+            strings = p.localization;
+            localize(strings);
+          }
+          renderStatus(p, strings);
+
+          const out = document.getElementById("summary");
+          if (p.connected && p.summary) {
+            out.className = "result ok";
+            out.textContent = `${p.summary.layers} × ${p.summary.columns} · ${p.summary.loaded} loaded · ${p.summary.playing} playing`;
+          } else {
+            out.className = "result";
+            out.textContent = "";
+          }
+        };
+      }
+
+      function fill(s) {
+        document.getElementById("host").value = s.host ?? "127.0.0.1";
+        document.getElementById("port").value = s.port ?? 8080;
+      }
+
+      function save() {
+        ws.send(
+          JSON.stringify({
+            event: "setSettings",
+            context: uuid,
+            payload: { host: val("host") || "127.0.0.1", port: num("port", 8080) },
+          })
+        );
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        ["host", "port"].forEach((id) =>
+          document.getElementById(id).addEventListener("change", save)
+        );
+        // Инспектор сам не опрашивает Resolume: просит плагин прислать
+        // свежие данные тем же путём, что и при открытии панели настроек.
+        document.getElementById("refresh").addEventListener("click", () => {
+          ws.send(
+            JSON.stringify({
+              event: "sendToPlugin",
+              action,
+              context: uuid,
+              payload: { command: "refreshStatus" },
+            })
+          );
+        });
+      });
+    </script>
+  </body>
+</html>

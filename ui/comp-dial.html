@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Resolume — Composition Dial</title>
+    <link rel="stylesheet" href="sdpi.css" />
+  </head>
+  <body>
+    <div class="card">
+      <h2 data-i18n="sec.target">What to control</h2>
+      <label class="field">
+        <select id="target">
+          <option value="master" data-i18n="target.master">Composition master</option>
+          <option value="speed" data-i18n="target.speed">Composition speed</option>
+          <option value="tempo" data-i18n="target.tempo">Tempo (BPM)</option>
+          <option value="crossfader" data-i18n="target.crossfader">Crossfader</option>
+        </select>
+      </label>
+      <label class="field">
+        <span data-i18n="Sensitivity">Sensitivity</span>
+        <select id="sensitivity">
+          <option value="fine" data-i18n="sens.fine">Fine</option>
+          <option value="normal" data-i18n="sens.normal">Normal</option>
+          <option value="coarse" data-i18n="sens.coarse">Coarse</option>
+        </select>
+      </label>
+      <label class="field" id="pushRow">
+        <span data-i18n="Push">Push</span>
+        <select id="pushMode">
+          <option value="reset" data-i18n="push.reset">Reset to 100%</option>
+          <option value="blackout" data-i18n="push.blackout">Blackout — to 0 and back</option>
+        </select>
+      </label>
+      <div class="hint" id="hintMaster" data-i18n="hint.blackout">
+        Blackout drops the master to zero and restores it on the next push. One
+        accidental push kills the output — leave it on Reset unless you need it.
+      </div>
+      <div class="hint" id="hintTempo" data-i18n="hint.tempo">
+        Turn for 1 BPM per step (0.1 with the dial pressed). Push the dial to tap
+        tempo. Hold the screen to resync the beat.
+      </div>
+      <div class="hint" id="hintCrossfader" data-i18n="hint.crossfader">
+        Push the dial to centre the crossfader. Tap the left half of the screen to
+        cut to A, the right half to cut to B.
+      </div>
+      <div class="hint" id="hintPlain" data-i18n="hint.dialPlain">
+        Push the dial or tap the screen to reset. Turning with the dial pressed
+        makes finer steps.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="sec.connection">Resolume connection</h2>
+      <div class="pair">
+        <label class="field">
+          <span data-i18n="Host">Host</span>
+          <input id="host" type="text" placeholder="127.0.0.1" />
+        </label>
+        <label class="field narrow">
+          <span data-i18n="Port">Port</span>
+          <input id="port" type="number" placeholder="8080" />
+        </label>
+      </div>
+      <div class="hint">
+        <div class="status">
+          <span class="left">
+            <span class="dot" id="dot"></span>
+            <span class="text" id="statusText">Not connected to Resolume</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+      let ws, uuid, action, strings = null;
+
+      function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, inActionInfo) {
+        uuid = inUUID;
+        const actionInfo = JSON.parse(inActionInfo);
+        action = actionInfo.action;
+        ws = new WebSocket("ws://127.0.0.1:" + port);
+
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ event: registerEvent, uuid: inUUID }));
+          fill(actionInfo.payload.settings || {});
+          ws.send(JSON.stringify({ event: "getSettings", context: uuid }));
+          requestTranslations(ws, uuid, action);
+        };
+
+        ws.onmessage = (e) => {
+          const msg = JSON.parse(e.data);
+          if (msg.event === "didReceiveSettings") fill(msg.payload.settings || {});
+          if (msg.event !== "sendToPropertyInspector") return;
+          const p = msg.payload || {};
+          if (p.localization) {
+            strings = p.localization;
+            localize(strings);
+          }
+          renderStatus(p, strings);
+        };
+      }
+
+      function fill(s) {
+        document.getElementById("host").value = s.host ?? "127.0.0.1";
+        document.getElementById("port").value = s.port ?? 8080;
+        document.getElementById("target").value = s.target || "master";
+        document.getElementById("sensitivity").value = s.sensitivity || "normal";
+        document.getElementById("pushMode").value = s.pushMode === "blackout" ? "blackout" : "reset";
+        toggleTarget();
+      }
+
+      function save() {
+        ws.send(
+          JSON.stringify({
+            event: "setSettings",
+            context: uuid,
+            payload: {
+              host: val("host") || "127.0.0.1",
+              port: num("port", 8080),
+              target: val("target"),
+              sensitivity: val("sensitivity"),
+              pushMode: val("pushMode"),
+            },
+          })
+        );
+      }
+
+      /** Подсказка и выбор режима нажатия зависят от того, что крутим. */
+      function toggleTarget() {
+        const target = val("target");
+        const show = (id, on) => (document.getElementById(id).style.display = on ? "" : "none");
+        show("pushRow", target === "master");
+        show("hintMaster", target === "master");
+        show("hintTempo", target === "tempo");
+        show("hintCrossfader", target === "crossfader");
+        show("hintPlain", target === "speed");
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        document.getElementById("target").addEventListener("change", toggleTarget);
+        ["host", "port", "target", "sensitivity", "pushMode"].forEach((id) =>
+          document.getElementById(id).addEventListener("change", save)
+        );
+      });
+    </script>
+  </body>
+</html>

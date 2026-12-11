@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Resolume — Trigger Column</title>
+    <link rel="stylesheet" href="sdpi.css" />
+  </head>
+  <body>
+    <div class="card">
+      <h2 data-i18n="sec.column">Column</h2>
+      <label class="field">
+        <span data-i18n="Position">Position</span>
+        <select id="positionMode">
+          <option value="manual" data-i18n="pos.manual">Fixed column</option>
+          <option value="auto" data-i18n="pos.auto">From key position</option>
+        </select>
+      </label>
+      <label class="field">
+        <span data-i18n="Column">Column</span>
+        <input id="column" type="number" min="1" value="1" />
+      </label>
+      <div class="hint" data-i18n="hint.auto">
+        In auto mode the key takes its column from where it physically sits on the
+        panel, plus the shared window. Grid Navigation moves that window.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="sec.scope">Scope</h2>
+      <label class="field">
+        <select id="scope">
+          <option value="composition" data-i18n="scope.composition">Whole composition</option>
+          <option value="group" data-i18n="scope.group">One layer group</option>
+        </select>
+      </label>
+      <label class="field">
+        <span data-i18n="Group">Group</span>
+        <select id="group"></select>
+      </label>
+      <span hidden data-i18n="list.missing">not in composition</span>
+      <div class="hint" data-i18n="hint.group">
+        Layer groups exist in Arena only — on Avenue the group endpoint answers 402
+        and the key will show an error.
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="sec.connection">Resolume connection</h2>
+      <div class="pair">
+        <label class="field">
+          <span data-i18n="Host">Host</span>
+          <input id="host" type="text" placeholder="127.0.0.1" />
+        </label>
+        <label class="field narrow">
+          <span data-i18n="Port">Port</span>
+          <input id="port" type="number" placeholder="8080" />
+        </label>
+      </div>
+      <div class="hint">
+        <div class="status">
+          <span class="left">
+            <span class="dot" id="dot"></span>
+            <span class="text" id="statusText">Not connected to Resolume</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+      let ws, uuid, action, strings = null;
+
+      function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, inActionInfo) {
+        uuid = inUUID;
+        const actionInfo = JSON.parse(inActionInfo);
+        action = actionInfo.action;
+        ws = new WebSocket("ws://127.0.0.1:" + port);
+
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ event: registerEvent, uuid: inUUID }));
+          fill(actionInfo.payload.settings || {});
+          ws.send(JSON.stringify({ event: "getSettings", context: uuid }));
+          requestTranslations(ws, uuid, action);
+        };
+
+        ws.onmessage = (e) => {
+          const msg = JSON.parse(e.data);
+          if (msg.event === "didReceiveSettings") fill(msg.payload.settings || {});
+          if (msg.event !== "sendToPropertyInspector") return;
+          const p = msg.payload || {};
+          if (p.localization) {
+            strings = p.localization;
+            localize(strings);
+          }
+          renderStatus(p, strings);
+          if (p.groups) fillIndexed("group", p.groups, missingLabel(strings));
+        };
+      }
+
+      function fill(s) {
+        document.getElementById("host").value = s.host ?? "127.0.0.1";
+        document.getElementById("port").value = s.port ?? 8080;
+        document.getElementById("positionMode").value = s.positionMode || "manual";
+        document.getElementById("column").value = s.column ?? 1;
+        document.getElementById("scope").value = s.scope || "composition";
+        setIndexed("group", s.group ?? 1);
+      }
+
+      function save() {
+        ws.send(
+          JSON.stringify({
+            event: "setSettings",
+            context: uuid,
+            payload: {
+              host: val("host") || "127.0.0.1",
+              port: num("port", 8080),
+              positionMode: val("positionMode"),
+              column: num("column", 1),
+              scope: val("scope"),
+              group: num("group", 1),
+            },
+          })
+        );
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        ["host", "port", "positionMode", "column", "scope", "group"].forEach((id) =>
+          document.getElementById(id).addEventListener("change", save)
+        );
+      });
+    </script>
+  </body>
+</html>

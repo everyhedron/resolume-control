@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Resolume — Trigger Clip</title>
+    <link rel="stylesheet" href="sdpi.css" />
+  </head>
+  <body>
+    <div class="card">
+      <h2 data-i18n="sec.clip">Clip</h2>
+      <label class="field">
+        <span data-i18n="Position">Position</span>
+        <select id="positionMode">
+          <option value="manual" data-i18n="pos.manual">Fixed layer and column</option>
+          <option value="auto" data-i18n="pos.auto">From key position</option>
+        </select>
+      </label>
+      <div class="pair">
+        <label class="field">
+          <span data-i18n="Layer">Layer</span>
+          <select id="layer"></select>
+        </label>
+        <span hidden data-i18n="list.missing">not in composition</span>
+        <label class="field">
+          <span data-i18n="Column">Column</span>
+          <input id="column" type="number" min="1" value="1" />
+        </label>
+      </div>
+      <div class="hint" data-i18n="hint.grid">
+        Layers are counted from the bottom starting at 1, columns from the left —
+        same as the numbers in Resolume.
+      </div>
+      <div class="hint" data-i18n="hint.auto">
+        In auto mode the key takes its clip from where it physically sits on the
+        panel, plus the shared window. Grid Navigation moves that window.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="sec.bind">Quick bind</h2>
+      <button id="bind" class="primary" type="button" data-i18n="bind.button">
+        Bind to selected
+      </button>
+      <div class="hint" data-i18n="bind.hint">
+        Select a clip in Resolume, then press this to pin the key to it.
+      </div>
+      <div class="result" id="bindResult"></div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="sec.press">Press</h2>
+      <label class="field">
+        <select id="pressMode">
+          <option value="trigger" data-i18n="mode.trigger">Retrigger from start</option>
+          <option value="start" data-i18n="mode.start">Start only</option>
+          <option value="toggle" data-i18n="mode.toggle">Toggle</option>
+          <option value="flash" data-i18n="mode.flash">Hold (Piano)</option>
+        </select>
+      </label>
+      <label class="check">
+        <input id="showThumbnail" type="checkbox" checked />
+        <span data-i18n="Thumbnail">Show clip thumbnail on the key</span>
+      </label>
+      <div class="hint" data-i18n="hint.piano">
+        Hold mode only works if the clip's Trigger Style is set to Piano in Resolume.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="sec.connection">Resolume connection</h2>
+      <div class="pair">
+        <label class="field">
+          <span data-i18n="Host">Host</span>
+          <input id="host" type="text" placeholder="127.0.0.1" />
+        </label>
+        <label class="field narrow">
+          <span data-i18n="Port">Port</span>
+          <input id="port" type="number" placeholder="8080" />
+        </label>
+      </div>
+      <div class="hint">
+        <div class="status">
+          <span class="left">
+            <span class="dot" id="dot"></span>
+            <span class="text" id="statusText">Not connected to Resolume</span>
+          </span>
+        </div>
+      </div>
+      <div class="hint" data-i18n="hint.webserver">
+        In Resolume: Preferences → Webserver → Enable Webserver &amp; REST API.
+      </div>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+      let ws, uuid, action, strings = null;
+
+      function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, inActionInfo) {
+        uuid = inUUID;
+        const actionInfo = JSON.parse(inActionInfo);
+        action = actionInfo.action;
+        ws = new WebSocket("ws://127.0.0.1:" + port);
+
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ event: registerEvent, uuid: inUUID }));
+          fill(actionInfo.payload.settings || {});
+          ws.send(JSON.stringify({ event: "getSettings", context: uuid }));
+          requestTranslations(ws, uuid, action);
+        };
+
+        ws.onmessage = (e) => {
+          const msg = JSON.parse(e.data);
+          if (msg.event === "didReceiveSettings") fill(msg.payload.settings || {});
+          if (msg.event !== "sendToPropertyInspector") return;
+
+          const p = msg.payload || {};
+          if (p.localization) {
+            strings = p.localization;
+            localize(strings);
+          }
+          if ("bind" in p) applyBind(p);
+          if (p.layers) fillIndexed("layer", p.layers, missingLabel(strings));
+          renderStatus(p, strings);
+        };
+      }
+
+      /** Ответ на «привязать к выбранному». */
+      function applyBind(p) {
+        const out = document.getElementById("bindResult");
+        if (!p.bind) {
+          out.className = "result bad";
+          out.textContent =
+            p.bindError || (strings && strings["bind.none"]) || "Select a clip in Resolume first";
+          return;
+        }
+        setIndexed("layer", p.bind.layer);
+        document.getElementById("column").value = p.bind.column;
+        save();
+        const named = p.bind.name ? ` — ${p.bind.name}` : "";
+        out.className = "result ok";
+        out.textContent = `${(strings && strings["bind.done"]) || "Bound to"} ${p.bind.layer} / ${p.bind.column}${named}`;
+      }
+
+      const fields = ["host", "port", "layer", "column", "pressMode", "showThumbnail", "positionMode"];
+
+      function fill(s) {
+        document.getElementById("host").value = s.host ?? "127.0.0.1";
+        document.getElementById("port").value = s.port ?? 8080;
+        setIndexed("layer", s.layer ?? 1);
+        document.getElementById("column").value = s.column ?? 1;
+        // Названия режимов из ранних версий: настройки уже лежат в профилях,
+        // и без этой подмены селект молча схлопнулся бы в пустое значение.
+        const legacy = { retrigger: "trigger", connect: "start" };
+        document.getElementById("pressMode").value =
+          legacy[s.pressMode] || s.pressMode || "trigger";
+        document.getElementById("showThumbnail").checked = s.showThumbnail !== false;
+        document.getElementById("positionMode").value = s.positionMode || "manual";
+        toggleManual();
+      }
+
+      function save() {
+        ws.send(
+          JSON.stringify({
+            event: "setSettings",
+            context: uuid,
+            payload: {
+              host: val("host") || "127.0.0.1",
+              port: num("port", 8080),
+              layer: num("layer", 1),
+              column: num("column", 1),
+              pressMode: val("pressMode"),
+              showThumbnail: document.getElementById("showThumbnail").checked,
+              positionMode: val("positionMode"),
+            },
+          })
+        );
+      }
+
+      /** В автоматическом режиме слой и колонку задаёт позиция кнопки. */
+      function toggleManual() {
+        const auto = val("positionMode") === "auto";
+        for (const id of ["layer", "column"]) {
+          document.getElementById(id).disabled = auto;
+        }
+        document.getElementById("bind").disabled = auto;
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        document.getElementById("positionMode").addEventListener("change", toggleManual);
+        fields.forEach((id) =>
+          document.getElementById(id).addEventListener("change", save)
+        );
+        document.getElementById("bind").addEventListener("click", () => {
+          document.getElementById("bindResult").textContent = "";
+          ws.send(
+            JSON.stringify({
+              event: "sendToPlugin",
+              action,
+              context: uuid,
+              payload: { command: "bindSelected" },
+            })
+          );
+        });
+      });
+    </script>
+  </body>
+</html>

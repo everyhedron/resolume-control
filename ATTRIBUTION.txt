@@ -1,0 +1,3 @@
+Resolume Control by EveryHedron is a local independent fork and modification of an earlier Resolume Stream Deck plugin.
+The original creator is credited here only because the exact upstream repository could not be identified.
+This attribution is intentionally kept outside the plugin executable and manifest identity.

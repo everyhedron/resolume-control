@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Resolume — Live Output</title>
+    <link rel="stylesheet" href="sdpi.css" />
+  </head>
+  <body>
+    <div class="card">
+      <h2 data-i18n="sec.source">Source</h2>
+      <label class="field">
+        <select id="monitorId">
+          <option value="1">Composition</option>
+        </select>
+      </label>
+      <div class="hint" data-i18n="hint.sources">
+        Sources come from Resolume itself: composition, preview, result, crossfader
+        buses, the selected layer, and each layer on its own. The list changes when
+        layers are added or removed.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="sec.output">Picture</h2>
+      <label class="field">
+        <span data-i18n="Rate">Rate</span>
+        <select id="fps">
+          <option value="0.5" data-i18n="fps.half">0.5 fps — light</option>
+          <option value="1" data-i18n="fps.one">1 fps</option>
+          <option value="2" data-i18n="fps.two">2 fps — default</option>
+          <option value="5" data-i18n="fps.five">5 fps</option>
+          <option value="10" data-i18n="fps.ten">10 fps — one key only</option>
+        </select>
+      </label>
+      <label class="field">
+        <span data-i18n="Framing">Framing</span>
+        <select id="fit">
+          <option value="fill" data-i18n="fit.fill">Fill — crop the edges</option>
+          <option value="fit" data-i18n="fit.whole">Fit — whole frame</option>
+        </select>
+      </label>
+      <div class="hint warn" id="fpsWarn" style="display: none" data-i18n="hint.rate">
+        A high rate across several keys puts load on the Resolume web server. Keys
+        watching the same source share a single poll.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="sec.connection">Resolume connection</h2>
+      <div class="pair">
+        <label class="field">
+          <span data-i18n="Host">Host</span>
+          <input id="host" type="text" placeholder="127.0.0.1" />
+        </label>
+        <label class="field narrow">
+          <span data-i18n="Port">Port</span>
+          <input id="port" type="number" placeholder="8080" />
+        </label>
+      </div>
+      <div class="hint">
+        <div class="status">
+          <span class="left">
+            <span class="dot" id="dot"></span>
+            <span class="text" id="statusText">Not connected to Resolume</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+      let ws, uuid, action, strings = null;
+
+      function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, inActionInfo) {
+        uuid = inUUID;
+        const actionInfo = JSON.parse(inActionInfo);
+        action = actionInfo.action;
+        ws = new WebSocket("ws://127.0.0.1:" + port);
+
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ event: registerEvent, uuid: inUUID }));
+          fill(actionInfo.payload.settings || {});
+          ws.send(JSON.stringify({ event: "getSettings", context: uuid }));
+          requestTranslations(ws, uuid, action);
+        };
+
+        ws.onmessage = (e) => {
+          const msg = JSON.parse(e.data);
+          if (msg.event === "didReceiveSettings") fill(msg.payload.settings || {});
+          if (msg.event !== "sendToPropertyInspector") return;
+
+          const p = msg.payload || {};
+          if (p.localization) {
+            strings = p.localization;
+            localize(strings);
+          }
+          renderStatus(p, strings);
+          fillSources(p.monitors);
+        };
+      }
+
+      function fillSources(monitors) {
+        if (!Array.isArray(monitors) || !monitors.length) return;
+        const select = document.getElementById("monitorId");
+        const current = select.value;
+        select.innerHTML = "";
+        for (const m of monitors) {
+          const opt = document.createElement("option");
+          opt.value = String(m.id);
+          opt.textContent = m.name;
+          select.appendChild(opt);
+        }
+        // Сохранённый источник мог исчезнуть вместе с удалённым слоем —
+        // тогда откатываемся на первый доступный, а не на пустое значение.
+        select.value = current;
+        if (!select.value) select.value = String(monitors[0].id);
+      }
+
+      function fill(s) {
+        document.getElementById("host").value = s.host ?? "127.0.0.1";
+        document.getElementById("port").value = s.port ?? 8080;
+        document.getElementById("monitorId").value = s.monitorId ?? 1;
+        document.getElementById("fps").value = s.fps ?? 2;
+        document.getElementById("fit").value = s.fit || "fill";
+        updateWarn();
+      }
+
+      function updateWarn() {
+        const fps = parseFloat(val("fps"));
+        document.getElementById("fpsWarn").style.display = fps >= 5 ? "block" : "none";
+      }
+
+      function save() {
+        const select = document.getElementById("monitorId");
+        updateWarn();
+        ws.send(
+          JSON.stringify({
+            event: "setSettings",
+            context: uuid,
+            payload: {
+              host: val("host") || "127.0.0.1",
+              port: num("port", 8080),
+              monitorId: num("monitorId", 1),
+              // Имя нужно, чтобы кнопка могла подписаться, пока связи ещё нет.
+              monitorName: select.options[select.selectedIndex]
+                ? select.options[select.selectedIndex].textContent
+                : "",
+              fps: parseFloat(val("fps")) || 2,
+              fit: val("fit"),
+            },
+          })
+        );
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        ["host", "port", "monitorId", "fps", "fit"].forEach((id) =>
+          document.getElementById(id).addEventListener("change", save)
+        );
+      });
+    </script>
+  </body>
+</html>

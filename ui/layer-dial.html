@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Resolume — Layer Dial</title>
+    <link rel="stylesheet" href="sdpi.css" />
+  </head>
+  <body>
+    <div class="card">
+      <h2 data-i18n="sec.dial">Dial</h2>
+      <label class="field">
+        <span data-i18n="Position">Position</span>
+        <select id="positionMode">
+          <option value="auto" data-i18n="pos.dial">From dial position</option>
+          <option value="manual" data-i18n="pos.fixedLayer">Fixed layer</option>
+        </select>
+      </label>
+      <label class="field">
+        <span data-i18n="Layer">Layer</span>
+        <select id="layer"></select>
+      </label>
+      <span hidden data-i18n="list.missing">not in composition</span>
+      <label class="field">
+        <span data-i18n="Parameter">Parameter</span>
+        <select id="param">
+          <option value="opacity" data-i18n="param.opacity">Opacity</option>
+          <option value="master" data-i18n="param.master">Layer master</option>
+          <option value="volume" data-i18n="param.volume">Volume</option>
+        </select>
+      </label>
+      <label class="field">
+        <span data-i18n="Sensitivity">Sensitivity</span>
+        <select id="sensitivity">
+          <option value="fine" data-i18n="sens.fine">Fine</option>
+          <option value="normal" data-i18n="sens.normal">Normal</option>
+          <option value="coarse" data-i18n="sens.coarse">Coarse</option>
+        </select>
+      </label>
+      <div class="hint" data-i18n="hint.dialAuto">
+        From dial position: the leftmost dial takes the lowest visible layer, the
+        next dial the layer above it, and so on — the same window your auto keys use.
+        Grid Navigation up and down moves the dials with the keys.
+      </div>
+      <div class="hint" data-i18n="hint.dialTouch">
+        Push the dial to reset the value. Tap the screen above it to bypass the
+        layer, hold to solo. Turning with the dial pressed makes finer steps.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="sec.connection">Resolume connection</h2>
+      <div class="pair">
+        <label class="field">
+          <span data-i18n="Host">Host</span>
+          <input id="host" type="text" placeholder="127.0.0.1" />
+        </label>
+        <label class="field narrow">
+          <span data-i18n="Port">Port</span>
+          <input id="port" type="number" placeholder="8080" />
+        </label>
+      </div>
+      <div class="hint">
+        <div class="status">
+          <span class="left">
+            <span class="dot" id="dot"></span>
+            <span class="text" id="statusText">Not connected to Resolume</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <script src="common.js"></script>
+    <script>
+      let ws, uuid, action, strings = null;
+
+      function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, info, inActionInfo) {
+        uuid = inUUID;
+        const actionInfo = JSON.parse(inActionInfo);
+        action = actionInfo.action;
+        ws = new WebSocket("ws://127.0.0.1:" + port);
+
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ event: registerEvent, uuid: inUUID }));
+          fill(actionInfo.payload.settings || {});
+          ws.send(JSON.stringify({ event: "getSettings", context: uuid }));
+          requestTranslations(ws, uuid, action);
+        };
+
+        ws.onmessage = (e) => {
+          const msg = JSON.parse(e.data);
+          if (msg.event === "didReceiveSettings") fill(msg.payload.settings || {});
+          if (msg.event !== "sendToPropertyInspector") return;
+          const p = msg.payload || {};
+          if (p.localization) {
+            strings = p.localization;
+            localize(strings);
+          }
+          renderStatus(p, strings);
+          if (p.layers) fillIndexed("layer", p.layers, missingLabel(strings));
+        };
+      }
+
+      function fill(s) {
+        document.getElementById("host").value = s.host ?? "127.0.0.1";
+        document.getElementById("port").value = s.port ?? 8080;
+        document.getElementById("positionMode").value = s.positionMode === "manual" ? "manual" : "auto";
+        setIndexed("layer", s.layer ?? 1);
+        document.getElementById("param").value = s.param || "opacity";
+        document.getElementById("sensitivity").value = s.sensitivity || "normal";
+        toggleManual();
+      }
+
+      function save() {
+        ws.send(
+          JSON.stringify({
+            event: "setSettings",
+            context: uuid,
+            payload: {
+              host: val("host") || "127.0.0.1",
+              port: num("port", 8080),
+              positionMode: val("positionMode"),
+              layer: num("layer", 1),
+              param: val("param"),
+              sensitivity: val("sensitivity"),
+            },
+          })
+        );
+      }
+
+      /** В автоматическом режиме слой задаёт позиция крутилки. */
+      function toggleManual() {
+        document.getElementById("layer").disabled = val("positionMode") === "auto";
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        document.getElementById("positionMode").addEventListener("change", toggleManual);
+        ["host", "port", "positionMode", "layer", "param", "sensitivity"].forEach((id) =>
+          document.getElementById(id).addEventListener("change", save)
+        );
+      });
+    </script>
+  </body>
+</html>

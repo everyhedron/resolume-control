@@ -1,0 +1,31 @@
+{
+  "id": "resolume-crossfader",
+  "items": [
+    {
+      "key": "title",
+      "type": "text",
+      "rect": [16, 6, 168, 22],
+      "font": { "size": 15, "weight": 600 },
+      "alignment": "left",
+      "zOrder": 1
+    },
+    {
+      "key": "value",
+      "type": "text",
+      "rect": [16, 32, 168, 22],
+      "font": { "size": 15 },
+      "alignment": "center",
+      "zOrder": 1
+    },
+    {
+      "key": "indicator",
+      "type": "gbar",
+      "rect": [16, 60, 168, 32],
+      "bar_h": 10,
+      "border_w": 2,
+      "bar_bg_c": "0:#2f6fd8,1:#d8a02f",
+      "value": 50,
+      "zOrder": 1
+    }
+  ]
+}

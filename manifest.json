@@ -1,0 +1,30 @@
+{
+  "UUID": "com.everyhedron.resolume-control",
+  "Name": "Resolume Control",
+  "Author": "EveryHedron",
+  "Description": "Resolume Arena control for Stream Deck.",
+  "Version": "1.0.0",
+  "SDKVersion": 2,
+  "CodePath": "bin/plugin.js",
+  "Nodejs": { "Version": "20", "Debug": "enabled" },
+  "Icon": "imgs/plugin",
+  "Category": "Resolume",
+  "CategoryIcon": "imgs/category",
+  "OS": [
+    { "Platform": "windows", "MinimumVersion": "10" }
+  ],
+  "Software": { "MinimumVersion": "6.6" },
+  "Actions": [
+    { "UUID": "com.everyhedron.resolume-control.clip-preview", "Name": "Clip Preview", "Icon": "imgs/trigger-clip", "States": [{ "Image": "imgs/trigger-clip" }], "Controllers": ["Keypad"] },
+    { "UUID": "com.everyhedron.resolume-control.scroll-wheel", "Name": "Scroll Wheel", "Icon": "imgs/layer-dial", "States": [{ "Image": "imgs/layer-dial" }], "Controllers": ["Keypad", "Encoder"], "Encoder": { "background": "imgs/dial-bg-layer", "layout": "layouts/scroll-wheel.json", "TriggerDescription": { "Push": "Hold for edge jump", "Rotate": "Scroll columns" } } },
+    { "UUID": "com.everyhedron.resolume-control.trigger-clip", "Name": "Trigger Clip", "Icon": "imgs/trigger-clip", "States": [{ "Image": "imgs/trigger-clip" }], "PropertyInspectorPath": "ui/trigger-clip.html", "Controllers": ["Keypad"] },
+    { "UUID": "com.everyhedron.resolume-control.trigger-column", "Name": "Trigger Column", "Icon": "imgs/trigger-column", "States": [{ "Image": "imgs/trigger-column" }], "PropertyInspectorPath": "ui/trigger-column.html", "Controllers": ["Keypad"] },
+    { "UUID": "com.everyhedron.resolume-control.grid-nav", "Name": "Grid Navigation", "Icon": "imgs/grid-nav", "States": [{ "Image": "imgs/grid-nav" }], "PropertyInspectorPath": "ui/grid-nav.html", "Controllers": ["Keypad"] },
+    { "UUID": "com.everyhedron.resolume-control.connection", "Name": "Connection", "Icon": "imgs/connection", "States": [{ "Image": "imgs/connection" }], "PropertyInspectorPath": "ui/connection.html", "Controllers": ["Keypad"] },
+    { "UUID": "com.everyhedron.resolume-control.resync", "Name": "Resync", "Icon": "imgs/resync", "States": [{ "Image": "imgs/resync" }], "PropertyInspectorPath": "ui/resync.html", "Controllers": ["Keypad"] },
+    { "UUID": "com.everyhedron.resolume-control.clear", "Name": "Clear", "Icon": "imgs/clear", "States": [{ "Image": "imgs/clear" }], "PropertyInspectorPath": "ui/clear.html", "Controllers": ["Keypad"] },
+    { "UUID": "com.everyhedron.resolume-control.live-output", "Name": "Live Output", "Icon": "imgs/live-output", "States": [{ "Image": "imgs/live-output" }], "PropertyInspectorPath": "ui/live-output.html", "Controllers": ["Keypad"] },
+    { "UUID": "com.everyhedron.resolume-control.layer-dial", "Name": "Layer Dial", "Icon": "imgs/layer-dial", "States": [{ "Image": "imgs/layer-dial" }], "PropertyInspectorPath": "ui/layer-dial.html", "Controllers": ["Keypad", "Encoder"], "Encoder": { "background": "imgs/dial-bg-layer", "layout": "$B1" } },
+    { "UUID": "com.everyhedron.resolume-control.comp-dial", "Name": "Composition Dial", "Icon": "imgs/comp-dial", "States": [{ "Image": "imgs/comp-dial" }], "PropertyInspectorPath": "ui/comp-dial.html", "Controllers": ["Keypad", "Encoder"], "Encoder": { "background": "imgs/dial-bg-comp", "layout": "$B1" } }
+  ]
+}
