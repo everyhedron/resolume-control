@@ -16,7 +16,7 @@
   "Software": { "MinimumVersion": "6.6" },
   "Actions": [
     { "UUID": "com.everyhedron.resolume-control.clip-preview", "Name": "Clip Preview", "Icon": "imgs/trigger-clip", "States": [{ "Image": "imgs/trigger-clip" }], "Controllers": ["Keypad"] },
-    { "UUID": "com.everyhedron.resolume-control.scroll-wheel", "Name": "Scroll Wheel", "Icon": "imgs/layer-dial", "States": [{ "Image": "imgs/layer-dial" }], "Controllers": ["Keypad", "Encoder"], "Encoder": { "background": "imgs/dial-bg-layer", "layout": "layouts/scroll-wheel.json", "TriggerDescription": { "Push": "Hold for edge jump", "Rotate": "Scroll columns" } } },
+    { "UUID": "com.everyhedron.resolume-control.scroll-wheel", "Name": "Scroll Wheel", "Icon": "imgs/layer-dial", "States": [{ "Image": "imgs/layer-dial" }], "PropertyInspectorPath": "ui/connection.html", "Controllers": ["Keypad", "Encoder"], "Encoder": { "background": "imgs/dial-bg-layer", "layout": "layouts/scroll-wheel.json", "TriggerDescription": { "Push": "Hold for edge jump", "Rotate": "Scroll columns" } } },
     { "UUID": "com.everyhedron.resolume-control.trigger-clip", "Name": "Trigger Clip", "Icon": "imgs/trigger-clip", "States": [{ "Image": "imgs/trigger-clip" }], "PropertyInspectorPath": "ui/trigger-clip.html", "Controllers": ["Keypad"] },
     { "UUID": "com.everyhedron.resolume-control.trigger-column", "Name": "Trigger Column", "Icon": "imgs/trigger-column", "States": [{ "Image": "imgs/trigger-column" }], "PropertyInspectorPath": "ui/trigger-column.html", "Controllers": ["Keypad"] },
     { "UUID": "com.everyhedron.resolume-control.grid-nav", "Name": "Grid Navigation", "Icon": "imgs/grid-nav", "States": [{ "Image": "imgs/grid-nav" }], "PropertyInspectorPath": "ui/grid-nav.html", "Controllers": ["Keypad"] },

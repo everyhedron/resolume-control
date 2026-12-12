@@ -19428,7 +19428,7 @@ var GridNavAction = class extends ResolumeAction {
   async onKeyDown(ev) {
     const entry = contexts.get(ev.action.id);
     if (!entry) return;
-    const { direction, step } = entry.settings;
+    const { direction } = entry.settings;
     const bounds = gridBounds(entry);
     if (direction === "up" || direction === "down") {
       const groups = entry.client.layerGroups().map((g) => entry.client.groupLayers(g.index)).filter((layers) => layers.length > 0).map((layers) => layers.slice(0, 4)).sort((a, b) => Math.min(...a) - Math.min(...b));
@@ -19466,15 +19466,7 @@ var GridNavAction = class extends ResolumeAction {
       }
       return;
     }
-    const size = step > 0 ? step : direction === "left" || direction === "right" ? bounds.visibleColumns : bounds.visibleRows;
-    const deltas = {
-      left: [-size, 0],
-      right: [size, 0],
-      up: [0, size],
-      down: [0, -size]
-    };
-    const [dCol, dLayer] = deltas[direction] || deltas.right;
-    await moveOffset(dCol, dLayer, bounds);
+    return;
   }
 };
 var ResyncAction = class extends ResolumeAction {
